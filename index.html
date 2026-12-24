@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="author" content="Grzegorz Kromkowski" />
+  <meta name="description" content="Part 1 of the PROCO Mobile Friendly case study: preparing the application for separate desktop and mobile views without changing the existing desktop workflow." />
+  <title>Preparing PROCO for mobile views — PROCO Mobile Friendly</title>
+  <link rel="icon" type="image/svg+xml" href="./images/mascot-icon.svg" />
+  <link rel="stylesheet" href="./style.css?v=3.0" />
+  <link rel="next" href="./part2/index.html" />
+</head>
+<body>
+  <main class="page">
+    <header class="hero hero-text-only">
+      <div class="hero-inner">
+        <div class="eyebrow">Part 1 of 3 · Mobile-friendly PROCO</div>
+        <h1>Preparing PROCO for mobile views</h1>
+        <p class="lead">Creating the application foundation for a separate mobile experience while keeping the current desktop Coupon Check unchanged.</p>
+        <div class="meta-row"><span class="pill">React</span><span class="pill">TypeScript</span><span class="pill">ResponsiveViewWrapper</span><span class="pill">useDeviceView</span><span class="pill">Desktop preserved</span></div>
+      </div>
+    </header>
+
+    <nav class="series-strip" aria-label="Case study parts">
+      <span class="current"><small>Part 1</small>Preparing PROCO for mobile views</span>
+      <a href="./part2/index.html"><small>Part 2</small>Building the mobile Coupon Search</a>
+      <a href="./part3/index.html"><small>Part 3</small>Building mobile Coupon Details</a>
+    </nav>
+
+    <div class="layout">
+      <aside class="toc" aria-label="Table of contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#direction">Why mobile needed a different approach</a></li>
+          <li><a href="#decision">One common decision for the view</a></li>
+          <li><a href="#separation">Separate implementations, shared setup</a></li>
+        </ol>
+      </aside>
+
+      <article class="article-card">
+        <section id="direction">
+          <h2>Why mobile needed a different approach</h2>
+          <p>This chapter explains exactly what is the idea of adding mobile version to PROCO. In what ways, planned mobile view can be better than current desktop solution for store users. It describes, what should be prepared in the application before first mobile page can be created, in order to make it possible to use another UX on a phone, what should stay common with desktop version. In this chapter is also written how application should decide which component has to be displayed and why it was better to prepare one common solution before starting with Coupon Check.</p>
+          <p>Many PROCO pages have their own desktop versions, but there you can find functions which were created mainly for normal computer and bigger screen. Even in current Coupon Check, the store user is not able to use for example camera which he already has on his mobile phone and which could make coupon search quicker. Another problem is fact that we need a lot of place to show every option the desktop Coupon Check offers and every information about found coupon. Even if user finds what he wants, he has to work with all controls, because many of them are still displayed on the same page. There is another problem on mobile phone, typing long coupon code manually is not always comfortable. User has to read the code and enter it into the search to find exactly the coupon he wants.</p>
+          <p>Mobile Coupon Check will be able to help with each of those problems. User will have the opportunity to search coupon in the way which is useful on mobile and he can do it directly on his phone. It is much quicker to search for coupon when only necessary options are visible. User only has to enter coupon code or use appropriate QR button and he can check whether the coupon can still be used. What is more, user will have the possibility to open full Coupon Details. He will be able to check only short information first or open more details in a different time. After user finds his coupon, he can share it with others. He can also revoke it when such action is necessary and he has permission to do it. All mobile functions will use the same coupon information, so as the result desktop and mobile user get the same data. Mobile phone gives some additional possibilities, so such Coupon Check should make the work of store user also quicker.</p>
+          <div class="architecture-flow">CouponCheck
+    ↓ ResponsiveViewWrapper
+    ├── CouponCheckDesktop
+    └── CouponCheckMobile</div>
+        </section>
+
+        <section id="decision">
+          <h2>One common decision for the view</h2>
+          <p>Such a mobile solution also has to know if another view should be displayed, even if only one page has mobile version at the beginning. Somebody should control it and when it is necessary application selects mobile component. Such a solution should also work later for other pages. One way of making such decision is ResponsiveViewWrapper. Many pages with different mobile versions can use the same solution when it is necessary. What is more there should be also the possibility to keep current desktop component and use another one only for mobile view. In such a way every page does not have to decide separately which component should currently be displayed.</p>
+          <pre><code class="language-tsx">const ViewComponent = shouldRenderMobileView
+    ? MobileComponent
+    : DesktopComponent;
+
+return &lt;ViewComponent {...ComponentProps} /&gt;;</code></pre>
+          <pre><code class="language-tsx">const CouponCheck = () =&gt; (
+    &lt;ResponsiveViewWrapper
+        MobileComponent={CouponCheckMobile}
+        DesktopComponent={CouponCheckDesktop}
+        ComponentProps={{}}
+    /&gt;
+);</code></pre>
+          <p>To deal with that requirement, the mobile breakpoint should be defined in one common place. PROCO already had such value in SCSS and there was no reason to create another independent one for TypeScript. useDeviceView should use the existing breakpoint and check current size of the browser. It also has to update this information when the window size changes, because otherwise application may still use previous view. In this way mobile and desktop components can use the same information about screen size and there is no difference between what CSS and React understand as mobile view.</p>
+          <pre><code class="language-ts">const MOBILE_VIEW_BREAKPOINT =
+    parseInt(variables.mediaQueriesL, 10) || 791;
+
+const isMobile = width &lt;= MOBILE_VIEW_BREAKPOINT;</code></pre>
+          <div class="figure-grid compact-figures">
+            <figure class="figure-card"><img src="./images/coupon-check-page-structure.png" alt="Project tree showing the Coupon Check page structure" /><figcaption>Coupon Check page structure after introducing separate page implementations.</figcaption></figure>
+            <figure class="figure-card"><img src="./images/use-device-view-hook.png" alt="Hook directory showing use-device-view" /><figcaption>The viewport decision is kept in a shared hook instead of individual pages.</figcaption></figure>
+          </div>
+        </section>
+
+        <section id="separation">
+          <h2>Separate implementations, shared setup</h2>
+          <p>Using the same component for desktop and mobile has also some disadvantages. First of all it has to contain functions which are needed only for one of those views. Desktop user is not able to get any advantage from QR scanner or another mobile-specific behaviour. What is more, every new mobile change would also have to be added to the component which is already used on desktop. Separate CouponCheckDesktop and CouponCheckMobile fix that problem. Both can still use the same coupon data and common functions, but each of them can contain only the interface which is needed for that view.</p>
+          <figure class="figure-card single-figure"><img src="./images/final-mobile-components-tree.png" alt="Final component tree showing the dedicated coupon mobile directory" /><figcaption>Final component structure: mobile Coupon Check components are grouped separately under <code>components/coupon/mobile</code>.</figcaption></figure>
+          <p>Such a Coupon Check also has to use information which is already available in the application. Both desktop and mobile version need current subsidiary, currency, timezone and coupon API. Somebody should not prepare the same setup second time only because another view is used. One way of keeping this information in one place is useCouponCheck.</p>
+          <pre><code class="language-ts">const useCouponCheck = () =&gt; {
+    const { selected: userSubsidiary } = useAtomValue(allowedSubsidiariesAtom);
+    const { currency } = useAtomValue(currencyAtom);
+    const { salesLine, isoCountryCode } = userSubsidiary.subsidiary;
+    const defaultTimezone = userSubsidiary.knownTimeZones[0];
+    const couponApi = useCoupons({ salesLine, isoCountryCode });
+
+    return { ...couponApi, currency, defaultTimezone, salesLine, isoCountryCode };
+};</code></pre>
+          <p>After preparing those parts, application was ready for the first mobile Coupon Check. The existing desktop page could still be used as before and another view could be prepared for store user on a smaller screen. The next step was therefore to decide what user really needs when he opens Coupon Check on his phone and how the first mobile search should look like.</p>
+          <div class="series-footer"><div class="disabled"><small>Current</small><strong>Part 1 · Preparing PROCO for mobile views</strong></div><a href="./part2/index.html"><small>Next</small><strong>Part 2 · Building the mobile Coupon Search →</strong></a></div>
+        </section>
+      </article>
+    </div>
+    <footer class="footer">PROCO Mobile Friendly · Engineering case study · Part 1 of 3</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="author" content="Grzegorz Kromkowski" />
+  <meta name="description" content="Part 2 of the PROCO Mobile Friendly case study: building a focused mobile Coupon Search and adding QR scanning as another input into the same flow." />
+  <title>Building the mobile Coupon Search — PROCO Mobile Friendly</title>
+  <link rel="icon" type="image/svg+xml" href="../images/mascot-icon.svg" />
+  <link rel="stylesheet" href="../style.css?v=3.0" />
+  <link rel="prev" href="../index.html" />
+  <link rel="next" href="../part3/index.html" />
+</head>
+<body>
+  <main class="page">
+    <header class="hero hero-text-only">
+      <div class="hero-inner">
+        <div class="eyebrow">Part 2 of 3 · Mobile-friendly PROCO</div>
+        <h1>Building the mobile Coupon Search</h1>
+        <p class="lead">A smaller store-user workflow first, then QR scanning as another way to provide the same coupon code.</p>
+        <div class="meta-row"><span class="pill">React</span><span class="pill">URL state</span><span class="pill">QR scanner</span><span class="pill">@zxing/browser</span><span class="pill">Real device testing</span></div>
+      </div>
+    </header>
+
+    <nav class="series-strip" aria-label="Case study parts">
+      <a href="../index.html"><small>Part 1</small>Preparing PROCO for mobile views</a>
+      <span class="current"><small>Part 2</small>Building the mobile Coupon Search</span>
+      <a href="../part3/index.html"><small>Part 3</small>Building mobile Coupon Details</a>
+    </nav>
+
+    <div class="layout">
+      <aside class="toc" aria-label="Table of contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#search">A smaller Coupon Search</a></li>
+          <li><a href="#flow">Keeping search and result in one flow</a></li>
+          <li><a href="#qr">Adding QR scanning</a></li>
+        </ol>
+      </aside>
+
+      <article class="article-card">
+        <section id="search">
+          <h2>A smaller Coupon Search</h2>
+          <p>This chapter explains exactly how first mobile Coupon Search was prepared in PROCO. In what ways, mobile search can be simpler than current desktop Coupon Check for store user. It describes, what functions should be available directly after entering coupon code, how found coupon can be shown on smaller screen and what actions user should still be able to use. In this chapter is also written how QR scanner was added later as another way of entering coupon code without creating another search flow.</p>
+          <p>Desktop Coupon Check has many different search possibilities, but not all of them are necessary for store user who wants to check one coupon on his phone. Even in simple case user can see options which are useful when working on normal computer, for example different coupon search types or additional customer options. Another problem is fact that on smaller screen all those controls take place which can be used for the result. Mobile search should therefore start with the most common case. User has coupon code and wants to know quickly if such coupon exists and what can be done with it.</p>
+          <p>Mobile Coupon Search will be able to help with each of those problems. User will have the opportunity to search coupon directly by its code. It is much quicker when only necessary options are visible on the page. User only has to enter coupon code and start the search. After application finds the coupon, user can see its status and some basic information. He will be able to decide if this information is enough or if he wants to open more details later.</p>
+          <pre><code class="language-tsx">const [searchCode, setSearchCode] = useState(code);
+
+&lt;CouponCheckSearch
+    value={searchCode}
+    onChange={setSearchCode}
+    onSearch={handleSearch}
+/&gt;</code></pre>
+          <figure class="app-shot single-shot"><img src="../images/final-app/search-empty-qr.png" alt="Final mobile Coupon Check with coupon code search and QR scanner button" /><figcaption>Final mobile Coupon Check: one main search field and the QR shortcut available directly from the page.</figcaption></figure>
+        </section>
+
+        <section id="flow">
+          <h2>Keeping search and result in one flow</h2>
+          <p>Such a mobile search also has to remember which coupon code user is currently looking for. Somebody should keep this value when user opens Coupon Check from a link. Such a solution should also work when user enters another code manually. One way of keeping this information is using code in URL parameters. Mobile page can read this value and use it for the search when it is necessary.</p>
+          <pre><code class="language-ts">const code = searchParams.get('code') ?? '';
+
+const handleSearch = (couponCode: string) =&gt; {
+    setSearchParams((previousSearchParams) =&gt; {
+        const nextSearchParams = new URLSearchParams(previousSearchParams);
+        nextSearchParams.set('code', couponCode);
+        return nextSearchParams;
+    });
+
+    getCouponByCode(couponCode);
+};</code></pre>
+          <p>After user finds his coupon, mobile page can show the most important information directly below the search. He can see if coupon is still valid and some basic data which helps to identify it. User can also use actions which are necessary in this place. He can share the coupon with another person or revoke it when he has permission to do it. What is more, those actions do not need another search because they work with the coupon which is already displayed on the page.</p>
+          <div class="app-gallery two-up">
+            <figure class="app-shot"><img src="../images/final-app/search-result.png" alt="Final mobile Coupon Check result card" /><figcaption>Search result with the short coupon summary and View full details.</figcaption></figure>
+            <figure class="app-shot"><img src="../images/final-app/search-actions.png" alt="Final mobile Coupon Check actions menu with Share and Revoke" /><figcaption>The same result exposes Share and Revoke without adding a second flow.</figcaption></figure>
+          </div>
+        </section>
+
+        <section id="qr">
+          <h2>Adding QR scanning</h2>
+          <p>There is another problem when coupon code is long and user has to enter it manually on a phone. User has to read the code and type all characters correctly before he can start the search. QR scanner will be able to help with this problem. User can use the camera which is already available on his mobile phone and scan the coupon code instead. After the code is recognized, application can use it in the same search which is already used for manually entered value.</p>
+          <p>Such a QR scanner also has to be easy to start when user is already on Coupon Check. User only has to open scanner from the mobile page and allow application to use the camera. After camera finds the QR code, scanner can return its value to Coupon Check. The modal can then be closed and user can continue with the coupon which was found. In this way scanning does not create another Coupon Check, it only gives another possibility to provide the code.</p>
+          <pre><code class="language-tsx">&lt;CouponQrScannerModal
+    open={isQrScannerOpen}
+    onClose={() =&gt; setIsQrScannerOpen(false)}
+    onScan={(couponCode) =&gt; {
+        setSearchCode(couponCode);
+        handleSearch(couponCode);
+    }}
+/&gt;</code></pre>
+          <figure class="app-shot single-shot wide-phone"><img src="../images/final-app/qr-scanner.png" alt="Final QR scanner modal in mobile Coupon Check" /><figcaption>The final scanner stays inside Coupon Check and only supplies another coupon code to the existing search.</figcaption></figure>
+          <p>Such a scanner also has to stop working when user closes the camera view. Somebody should release the camera and ignore another result when the same code is read more than one time. Such a problem can happen very quickly because camera is able to recognize the same QR code in several frames. One way of solving it is stopping current scan after first accepted result and starting another one only when user opens the scanner again.</p>
+          <pre><code class="language-ts">if (scanHandledRef.current) {
+    return;
+}
+
+scanHandledRef.current = true;
+controlsRef.current?.stop();
+stopMediaTracks();
+onScan(result.getText());</code></pre>
+          <p>Such a scanner also has some requirements. First of all application has to be able to read QR code from the camera image. @zxing/browser can be used for that and it does not have to provide the whole scanner interface. PROCO can still use its own modal and decide what should happen after code was found. What is more, this function should be tested on a real mobile phone, because camera behaviour in browser is not the same as normal input tested on desktop computer.</p>
+          <pre><code class="language-ts">const codeReader = new BrowserQRCodeReader();
+
+controlsRef.current = await codeReader.decodeFromVideoDevice(
+    undefined,
+    videoElement,
+    (result) =&gt; {
+        if (result) {
+            handleDecodedCode(result.getText());
+        }
+    },
+);</code></pre>
+          <p>After adding those functions, mobile Coupon Check was already useful for the most common store situation. User could enter coupon code or scan it, find the coupon and use basic actions directly on the phone. The next problem was what should happen when this short information is not enough. Mobile user should also have the possibility to open complete Coupon Details without going back to desktop version.</p>
+          <div class="series-footer"><a href="../index.html"><small>Previous</small><strong>← Part 1 · Preparing PROCO for mobile views</strong></a><a href="../part3/index.html"><small>Next</small><strong>Part 3 · Building mobile Coupon Details →</strong></a></div>
+        </section>
+      </article>
+    </div>
+    <footer class="footer">PROCO Mobile Friendly · Engineering case study · Part 2 of 3</footer>
+  </main>
+</body>
+</html>

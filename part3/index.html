@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="author" content="Grzegorz Kromkowski" />
+  <meta name="description" content="Part 3 of the PROCO Mobile Friendly case study: turning desktop Coupon Details into a complete mobile sub-page while reusing the same coupon, promotion, calculation and history semantics." />
+  <title>Building mobile Coupon Details — PROCO Mobile Friendly</title>
+  <link rel="icon" type="image/svg+xml" href="../images/mascot-icon.svg" />
+  <link rel="stylesheet" href="../style.css?v=3.0" />
+  <link rel="prev" href="../part2/index.html" />
+</head>
+<body>
+  <main class="page">
+    <header class="hero hero-text-only">
+      <div class="hero-inner">
+        <div class="eyebrow">Part 3 of 3 · Mobile-friendly PROCO</div>
+        <h1>Building mobile Coupon Details</h1>
+        <p class="lead">A full mobile details sub-page with the same coupon and promotion information, Calculation Details and History.</p>
+        <div class="meta-row"><span class="pill">React</span><span class="pill">Coupon Details</span><span class="pill">visualViewport</span><span class="pill">ResizeObserver</span><span class="pill">History timeline</span></div>
+      </div>
+    </header>
+
+    <nav class="series-strip" aria-label="Case study parts">
+      <a href="../index.html"><small>Part 1</small>Preparing PROCO for mobile views</a>
+      <a href="../part2/index.html"><small>Part 2</small>Building the mobile Coupon Search</a>
+      <span class="current"><small>Part 3</small>Building mobile Coupon Details</span>
+    </nav>
+
+    <div class="layout">
+      <aside class="toc" aria-label="Table of contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#details">From desktop modal to mobile details</a></li>
+          <li><a href="#viewport">Adapting content to the mobile viewport</a></li>
+          <li><a href="#calculation-history">Calculation Details and History</a></li>
+        </ol>
+      </aside>
+
+      <article class="article-card">
+        <section id="details">
+          <h2>From desktop modal to mobile details</h2>
+          <p>This chapter explains exactly how complete Coupon Details were prepared for mobile PROCO. In what ways, mobile details page can be different from current desktop modal and still show the same coupon information. It describes, what should happen after user selects View full details, how he can return to Coupon Search and what information should be available in Coupon and Promotion tabs. In this chapter is also written how Calculation Details and History were adapted for smaller screen without creating another business logic only for mobile.</p>
+          <p>Many Coupon Details have to be shown to user, but there is less place for them on mobile phone. Even in current desktop version some information is opened in a modal with tabs and additional sections. Another problem is fact that such modal has to contain a lot of information on smaller screen. Mobile user should also be able to open the same coupon details directly from a link. There is another problem when user wants to return to Coupon Search and still keep the coupon which he was checking before.</p>
+          <p>Separate mobile Coupon Details will be able to help with those problems. User will have the opportunity to open complete coupon information without using the desktop modal. One way of showing this view is using details=true together with coupon code in the same Coupon Check route. After user opens full details, application can show another mobile page instead of normal search result. He will also be able to go back and continue with the coupon which was already opened before.</p>
+          <pre><code class="language-tsx">if (detailsParam === 'true' &amp;&amp; coupon) {
+    return &lt;CouponDetails ... /&gt;;
+}</code></pre>
+          <p>Many Coupon Details have information about coupon and promotion, but user does not have to see all of them at the same moment. Even in mobile version he should be able to find information which belongs directly to coupon and information which belongs to its promotion. One way of separating them is using Coupon and Promotion tabs. User can open the part which he currently needs and change to another one later.</p>
+          <div class="app-gallery two-up details-pair">
+            <figure class="app-shot"><img src="../images/final-app/details-coupon.png" alt="Final mobile Coupon tab" /><figcaption>Final Coupon tab with the coupon code kept as screen context above the details.</figcaption></figure>
+            <figure class="app-shot"><img src="../images/final-app/details-promotion.png" alt="Final mobile Promotion tab" /><figcaption>Final Promotion tab with the same tab navigation and long vertical information layout.</figcaption></figure>
+          </div>
+        </section>
+
+        <section id="viewport">
+          <h2>Adapting content to the mobile viewport</h2>
+          <p>Many information shown in Coupon tab is the same as in desktop Coupon Details, but on mobile it has to be presented in another way. User should still be able to see coupon status, value, validity and other data which belongs directly to the coupon. There is no reason to prepare another information only for mobile version. The same coupon data can be used and only its presentation can be changed for smaller screen.</p>
+          <p>Many information shown in Promotion tab is connected with promotion and not directly with coupon itself. User should still be able to see those details when he needs them, but they do not have to be mixed with coupon information. One way of keeping this clear is showing promotion data in another tab. Mobile version can use the same promotion information as desktop and only present it in a form which fits better on smaller screen.</p>
+          <p>There is another problem when promotion contains longer Legal Information. Showing all this text directly inside Promotion tab would take a lot of place on mobile phone. User does not need to read it every time when he opens promotion details. One way of solving that problem is opening Legal Information in a separate Drawer. User can open it when it is necessary and close it again without leaving current Coupon Details.</p>
+          <pre><code class="language-tsx">&lt;CustomTypography.Paragraph
+    ellipsis={{ rows: 3, expandable: false }}
+&gt;
+    {legalInformation}
+&lt;/CustomTypography.Paragraph&gt;
+
+&lt;CustomDrawer
+    placement="bottom"
+    size="75vh"
+    open={isLegalInformationOpen}
+/&gt;</code></pre>
+          <p>Such a mobile page also has to know how much place is currently visible on the screen. Somebody should update this information when browser changes the available area. One way of doing that is using visualViewport. There can also be a situation when size of some element changes without changing the whole window. ResizeObserver can be used in such case and inform the page that its layout should be updated.</p>
+          <pre><code class="language-ts">const viewportBottom = window.visualViewport
+    ? window.visualViewport.offsetTop + window.visualViewport.height
+    : window.innerHeight;
+
+const resizeObserver = new ResizeObserver(updateHeaderBottom);
+resizeObserver.observe(header);</code></pre>
+        </section>
+
+        <section id="calculation-history">
+          <h2>Calculation Details and History</h2>
+          <p>Many values shown in Calculation Details are the same on desktop and mobile, but there is less place to present them on a phone. User should still be able to see how coupon amount was calculated. There is no reason to prepare another calculation only for mobile version. One way of solving this problem is using the existing Calculation Details and changing only the presentation when the screen is smaller.</p>
+          <pre><code class="language-tsx">const redeemedInfo = coupon.statusHistory?.find(
+    (status) =&gt; status.value === CouponStatusValue.Redeemed
+);
+
+&lt;CalculationDetails
+    calculationDetails={redeemedInfo?.calculationDetails}
+    defaultTimezone={defaultTimezone}
+/&gt;</code></pre>
+          <p>History also contains information which should be the same for desktop and mobile user, but it does not have to be shown in the same form. User should still be able to see what happened with the coupon and in which order those events happened. One way of presenting this information on smaller screen is using a timeline. The same coupon history and status information can be used, only their presentation is changed for mobile view.</p>
+          <div class="app-gallery two-up details-pair">
+            <figure class="app-shot"><img src="../images/final-app/details-calculation.png" alt="Final mobile Calculation Details tab" /><figcaption>Final Calculation Details uses the existing calculation data inside the mobile details shell.</figcaption></figure>
+            <figure class="app-shot"><img src="../images/final-app/details-history.png" alt="Final mobile History timeline" /><figcaption>Final History tab uses a vertical timeline while keeping the same coupon status information.</figcaption></figure>
+          </div>
+          <p>After preparing those parts, mobile Coupon Check was ready also for complete coupon information. The existing desktop Coupon Check could still be used as before and mobile user could search, scan and open another view when more details were needed. The next step was therefore to use the same approach for another PROCO pages, for example Coupon Creator and Calendar.</p>
+          <div class="callout next-note"><strong>What comes next</strong><span>Mobile Calendar is already planned as another part of the PROCO mobile-friendly work. After this implementation is completed, this case study will be extended at the end with information about how Calendar was adapted for mobile use.</span></div>
+          <div class="series-footer"><a href="../part2/index.html"><small>Previous</small><strong>← Part 2 · Building the mobile Coupon Search</strong></a><div class="disabled"><small>Current</small><strong>Part 3 · Building mobile Coupon Details</strong></div></div>
+        </section>
+      </article>
+    </div>
+    <footer class="footer">PROCO Mobile Friendly · Engineering case study · Part 3 of 3</footer>
+  </main>
+</body>
+</html>
